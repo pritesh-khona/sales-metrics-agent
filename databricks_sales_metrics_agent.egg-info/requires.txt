@@ -1,0 +1,9 @@
+databricks-langchain>=0.1.0
+databricks-sql-connector>=4.0.0
+collibra-sdk[guardian-injection,guardian-langchain,mlflow]==0.8.1209
+langchain<2.0.0,>=1.4.5
+mlflow<4.0.0,>=3.15
+sqlglot>=26.0.0
+
+[dev]
+pytest>=8.0.0

@@ -1,0 +1,13 @@
+Metadata-Version: 2.4
+Name: databricks-sales-metrics-agent
+Version: 0.1.0
+Summary: A read-only LangChain agent for Unity Catalog sales analytics.
+Requires-Python: >=3.12
+Requires-Dist: databricks-langchain>=0.1.0
+Requires-Dist: databricks-sql-connector>=4.0.0
+Requires-Dist: collibra-sdk[guardian-injection,guardian-langchain,mlflow]==0.8.1209
+Requires-Dist: langchain<2.0.0,>=1.4.5
+Requires-Dist: mlflow<4.0.0,>=3.15
+Requires-Dist: sqlglot>=26.0.0
+Provides-Extra: dev
+Requires-Dist: pytest>=8.0.0; extra == "dev"

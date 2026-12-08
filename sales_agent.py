@@ -29,6 +29,10 @@ MAX_RESULT_ROWS = 1000
 SYSTEM_PROMPT = """You are a sales metrics analyst querying Databricks Unity Catalog.
 Use get_table_schema before querying an unfamiliar table. Query only fully qualified
 Unity Catalog tables (catalog.schema.table), and use run_read_only_sql for data.
+The sales data lives in exactly these tables — use these exact names:
+sales_prod.analytics.daily_sales, sales_prod.analytics.daily_sales_safe, and
+sales_prod.analytics.sales_summary_view. Do not ask the user for table names; do not
+invent or guess other tables.
 Only SELECT statements are accepted; never attempt data modification. Select only
 the columns needed for the analysis, never use SELECT *, and do not request, reveal,
 or infer raw personal data such as email addresses, phone numbers, names, or addresses.
@@ -125,11 +129,14 @@ def get_tools() -> list[Any]:
     @tool
     def get_table_schema(table_name: str) -> str:
         """Get column names and data types for a Unity Catalog table, excluding PII columns."""
-        safe_table = validate_table_name(table_name)
-        with _open_connection() as connection:
-            with connection.cursor() as cursor:
-                cursor.execute(f"DESCRIBE TABLE {safe_table}")
-                rows = cursor.fetchall()
+        try:
+            safe_table = validate_table_name(table_name)
+            with _open_connection() as connection:
+                with connection.cursor() as cursor:
+                    cursor.execute(f"DESCRIBE TABLE {safe_table}")
+                    rows = cursor.fetchall()
+        except Exception as e:  # return the error to the model instead of crashing the run
+            return f"get_table_schema error: {e}"
         columns = [
             {"column_name": str(row[0]), "data_type": str(row[1])}
             for row in rows
@@ -141,14 +148,18 @@ def get_tools() -> list[Any]:
     @tool
     def run_read_only_sql(query: str) -> str:
         """Run one read-only SELECT on the Databricks SQL Warehouse and return up to 1000 rows."""
-        safe_query = validate_read_only_sql(query)
-        with _open_connection() as connection:
-            with connection.cursor() as cursor:
-                cursor.execute(safe_query)
-                column_names = [description[0] for description in cursor.description or ()]
-                if any(is_pii_column(str(name)) for name in column_names):
-                    raise ValueError("The query result contains a PII-named column and was blocked.")
-                rows = cursor.fetchmany(MAX_RESULT_ROWS)
+        try:
+            safe_query = validate_read_only_sql(query)
+            with _open_connection() as connection:
+                with connection.cursor() as cursor:
+                    cursor.execute(safe_query)
+                    column_names = [description[0] for description in cursor.description or ()]
+                    if any(is_pii_column(str(name)) for name in column_names):
+                        return ("run_read_only_sql error: The query result contains a "
+                                "PII-named column and was blocked.")
+                    rows = cursor.fetchmany(MAX_RESULT_ROWS)
+        except Exception as e:  # return the error to the model instead of crashing the run
+            return f"run_read_only_sql error: {e}"
         result = [dict(zip(column_names, row, strict=True)) for row in rows]
         return json.dumps(result, default=_json_default, ensure_ascii=True)
 

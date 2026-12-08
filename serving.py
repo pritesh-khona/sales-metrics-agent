@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import uuid
 from collections.abc import Generator
 
 from mlflow.models import set_model
@@ -34,7 +35,7 @@ class SalesMetricsResponsesAgent(ResponsesAgent):
         if answer is None:
             raise RuntimeError("The agent completed without a text response.")
         return ResponsesAgentResponse(
-            output=[self.create_text_output_item(text=str(answer))]
+            output=[self.create_text_output_item(text=str(answer), id=f"msg_{uuid.uuid4()}")]
         )
 
     def predict_stream(
